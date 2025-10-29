@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lær logoer — spill</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--text:#e6eef8}
+    *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,#071026 0%, #071429 50%, #041824 100%);color:var(--text);display:flex;align-items:center;justify-content:center;padding:28px}
+    .app{width:100%;max-width:980px}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    header h1{margin:0;font-size:20px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:18px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.6);}
+    .logo-plate{display:flex;align-items:center;gap:18px}
+    .badge{width:110px;height:110px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:52px;color:rgba(255,255,255,0.95);box-shadow:0 8px 30px rgba(2,6,23,0.6);}
+    .question{flex:1}
+    .choices{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+    button.choice{padding:12px;border-radius:10px;border:0;background:rgba(255,255,255,0.03);color:var(--text);cursor:pointer;font-weight:600}
+    button.choice:hover{transform:translateY(-2px)}
+    .controls{display:flex;gap:8px;margin-top:12px}
+    .small{font-size:13px;color:rgba(255,255,255,0.7)}
+    .score{margin-left:auto;font-weight:700}
+    .hint{margin-top:10px;background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;font-size:13px}
+    footer{margin-top:12px;display:flex;gap:8px;align-items:center}
+    .btn{border:0;padding:10px 12px;border-radius:10px;background:var(--accent);color:#06202a;font-weight:700;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--text)}
+    .meta{margin-top:10px;font-size:13px;color:rgba(255,255,255,0.6)}
+    .correct{outline:3px solid rgba(34,197,94,0.15)}
+    .wrong{outline:3px solid rgba(239,68,68,0.12)}
+    .center{display:flex;align-items:center;justify-content:center}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <header>
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L15 8L22 9L17 14L18 21L12 18L6 21L7 14L2 9L9 8L12 2Z" fill="#06b6d4"/></svg>
+        <div>
+          <h1>Lær logoer — quiz</h1>
+          <div class="small">Gjenkjenn logoer ved hjelp av farger og hint. Ingen offisielle logo-bilder brukes — spillet bruker farge- og initial-ledetråder for læring.</div>
+        </div>
+      </header>
+
+      <div class="logo-plate">
+        <div id="badge" class="badge" aria-hidden></div>
+        <div class="question">
+          <div style="display:flex;align-items:center;gap:8px">
+            <strong id="prompt">Hvilken merkevare er dette?</strong>
+            <div class="score small" id="score">Poeng: 0 / 0</div>
+          </div>
+          <div class="choices" id="choices"></div>
+          <div class="hint" id="hint">Tips: —</div>
+          <div class="controls">
+            <button class="btn" id="nextBtn">Neste</button>
+            <button class="btn ghost" id="revealBtn">Vis svar</button>
+            <button class="btn ghost" id="restartBtn">Start på nytt</button>
+          </div>
+          <div class="meta">Kilde: Basert på kjente merkevarer. Spillet vil gi korte fakta etter hvert spørsmål.</div>
+        </div>
+      </div>
+
+      <div id="factBox" class="hint" style="display:none;margin-top:12px"></div>
+
+    </div>
+  </div>
+
+  <script>
+    // Liste over merkevarer. Hver oppføring bruker initials + farger for å gi hint uten å vise offisiell logo-bilde.
+    const brands = [
+      {id:'google', name:'Google', initials:'G', colors:['#4285F4','#DB4437','#F4B400','#0F9D58'], hint:'Verdens største søkemotor—kjent for fargerike logoen.' , fact:'Grunnlagt i USA; kjent for søker, Android og mange nettjenester.'},
+      {id:'apple', name:'Apple', initials:'', colors:['#111111'], hint:'Teknologiselskap kjent for iPhone, Mac og minimalistisk design.', fact:'Apple er et amerikansk selskap kjent for forbrukerelektronikk.'},
+      {id:'nike', name:'Nike', initials:'NI', colors:['#111111'], hint:'Sportsmerke med et ikonisk Swoosh-symbol.', fact:'Verdenskjent sports- og sko-merke.'},
+      {id:'mcdonalds', name:"McDonald's", initials:'M', colors:['#FFC72C','#DA291C'], hint:'Hurtigmatkjede med en gyllen buesymbolikk.', fact:'En av verdens største hurtigmatkjeder.'},
+      {id:'cocacola', name:'Coca-Cola', initials:'C', colors:['#E41A1C'], hint:'Kullsyreholdig drikke med skråskrift-logo i hvitt på rødt.', fact:'Klassisk brusmerke fra USA.'},
+      {id:'starbucks', name:'Starbucks', initials:'✺', colors:['#00704A'], hint:'Kaffekjede med rund grønn sirkel og sirene-motiv.', fact:'Internasjonal kaffekjede med mange butikker.'},
+      {id:'amazon', name:'Amazon', initials:'a', colors:['#FF9900','#131921'], hint:'E-handelsgigant med pil-som-smil som peker fra A til Z.', fact:'Driver verdensomspennende netthandel og skyplattform.'},
+      {id:'microsoft', name:'Microsoft', initials:'MS', colors:['#F65314','#7CBB00','#00A1F1','#FFBB00'], hint:'Tech-selskap med firefarget vindus-ruter.', fact:'Kjent for Windows, Office og Azure.'},
+      {id:'meta', name:'Meta (Facebook)', initials:'f', colors:['#1877F2'], hint:'Tidligere Facebook; jobber med sosiale plattformer og VR.', fact:'Eier blant annet Facebook, Instagram og WhatsApp.'},
+      {id:'toyota', name:'Toyota', initials:'T', colors:['#E60012'], hint:'Bilprodusent fra Japan med ovale emblem.', fact:'Stor japansk bilprodusent.'},
+      {id:'mercedes', name:'Mercedes-Benz', initials:'MB', colors:['#111111'], hint:'Luksusbilmerke med en tre-oddet stjerne.', fact:'Tysk produsent av premiumbiler.'},
+      {id:'adidas', name:'adidas', initials:'a', colors:['#111111'], hint:'Sportsmerke med tre striper eller bladlogo.', fact:'Kjent sports- og klærmerke fra Tyskland.'}
+    ];
+
+    let shuffled = [];
+    let index = 0;
+    let score = 0;
+    let total = 0;
+
+    const badge = document.getElementById('badge');
+    const choicesEl = document.getElementById('choices');
+    const hintEl = document.getElementById('hint');
+    const scoreEl = document.getElementById('score');
+    const factBox = document.getElementById('factBox');
+    const nextBtn = document.getElementById('nextBtn');
+    const revealBtn = document.getElementById('revealBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    function shuffle(a){return a.slice().sort(()=>Math.random()-0.5)}
+
+    function start(){
+      shuffled = shuffle(brands);
+      index = 0; score = 0; total = 0; factBox.style.display='none';
+      renderQuestion(); updateScore();
+    }
+
+    function renderQuestion(){
+      const b = shuffled[index];
+      // vis badge — lag gradient eller ensfarget basert på brand colors, vis initial/ikon
+      const colors = b.colors;
+      if(colors.length>1){
+        badge.style.background = `linear-gradient(135deg, ${colors.join(',')})`;
+      } else {
+        badge.style.background = colors[0];
+      }
+      badge.textContent = b.initials;
+      badge.className='badge';
+      // Lag alternativer
+      const choices = makeChoices(b);
+      choicesEl.innerHTML='';
+      choices.forEach(opt=>{
+        const btn = document.createElement('button');
+        btn.className='choice';
+        btn.textContent = opt.name;
+        btn.addEventListener('click', ()=>choose(opt, btn));
+        choicesEl.appendChild(btn);
+      });
+      hintEl.textContent = 'Tips: ' + b.hint;
+      factBox.style.display='none';
+    }
+
+    function makeChoices(correct){
+      const others = brands.filter(b=>b.name!==correct.name);
+      const picks = shuffle(others).slice(0,3);
+      const arr = picks.concat([correct]);
+      return shuffle(arr);
+    }
+
+    function choose(opt, btn){
+      // mark choices disabled
+      Array.from(choicesEl.children).forEach(c=>c.disabled=true);
+      total++;
+      const correct = shuffled[index];
+      if(opt.name === correct.name){
+        btn.classList.add('correct'); score++;
+        factBox.style.display='block';
+        factBox.textContent = `Riktig! ${correct.name} — ${correct.fact}`;
+      } else {
+        btn.classList.add('wrong');
+        // mark correct one
+        Array.from(choicesEl.children).forEach(c=>{ if(c.textContent===correct.name){ c.classList.add('correct'); }});
+        factBox.style.display='block';
+        factBox.textContent = `Feil. Riktig svar: ${correct.name}. ${correct.fact}`;
+      }
+      updateScore();
+    }
+
+    function updateScore(){ scoreEl.textContent = `Poeng: ${score} / ${total}` }
+
+    nextBtn.addEventListener('click', ()=>{
+      index++; if(index>=shuffled.length){
+        alert(`Du er ferdig! Resultat: ${score} av ${total}. Spillet starter på nytt.`);
+        start();
+      } else {
+        renderQuestion();
+      }
+    });
+
+    revealBtn.addEventListener('click', ()=>{
+      const correct = shuffled[index];
+      Array.from(choicesEl.children).forEach(c=>{ c.disabled=true; if(c.textContent===correct.name) c.classList.add('correct'); });
+      factBox.style.display='block';
+      factBox.textContent = `Svar: ${correct.name}. ${correct.fact}`;
+      total++; updateScore();
+    });
+
+    restartBtn.addEventListener('click', ()=>start());
+
+    // Start først
+    start();
+  </script>
+</body>
+</html>
